@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ item.name }} - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit"></i> Edit Item: {{ item.name }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            {{ form.name.label(class="form-label") }}
+                            {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+                            {% if form.name.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.name.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.category.label(class="form-label") }}
+                            {{ form.category(class="form-select" + (" is-invalid" if form.category.errors else "")) }}
+                            {% if form.category.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.category.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows="3") }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.description.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            {{ form.quantity.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ form.quantity(class="form-control" + (" is-invalid" if form.quantity.errors else ""), min="0", id="quantityInput") }}
+                                <button type="button" class="btn btn-outline-secondary" onclick="showStockMovementInfo()">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </div>
+                            {% if form.quantity.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.quantity.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Current: {{ item.quantity }} | 
+                                <span id="quantityChange" class="fw-bold"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.price.label(class="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.price(class="form-control" + (" is-invalid" if form.price.errors else ""), step="0.01", min="0") }}
+                                {% if form.price.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.price.errors %}{{ error }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            {{ form.low_stock_threshold.label(class="form-label") }}
+                            {{ form.low_stock_threshold(class="form-control" + (" is-invalid" if form.low_stock_threshold.errors else ""), min="0") }}
+                            {% if form.low_stock_threshold.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.low_stock_threshold.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Current Item Stats -->
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title">Current Item Information</h6>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <small class="text-muted">Current Quantity</small><br>
+                                    <strong>{{ item.quantity }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Current Value</small><br>
+                                    <strong>${{ "%.2f"|format(item.total_value) }}</strong>
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Status</small><br>
+                                    {% if item.quantity == 0 %}
+                                        <span class="badge bg-danger">Out of Stock</span>
+                                    {% elif item.is_low_stock %}
+                                        <span class="badge bg-warning">Low Stock</span>
+                                    {% else %}
+                                        <span class="badge bg-success">In Stock</span>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3">
+                                    <small class="text-muted">Last Updated</small><br>
+                                    <strong>{{ item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else 'N/A' }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                        <div>
+                            <a href="{{ url_for('stock_movement', item_id=item.id) }}" class="btn btn-info me-2">
+                                <i class="fas fa-exchange-alt"></i> Stock Movement
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Item
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Movement Info Modal -->
+<div class="modal fade" id="stockMovementModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quantity Change Notice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><i class="fas fa-info-circle text-info"></i> <strong>Quantity Management</strong></p>
+                <p>You can change the quantity directly here, but for better tracking, consider using the 
+                   <strong>Stock Movement</strong> feature instead.</p>
+                <p>Stock movements provide:</p>
+                <ul>
+                    <li>Detailed movement history</li>
+                    <li>Reason tracking (stock in, out, adjustment)</li>
+                    <li>Better inventory audit trail</li>
+                </ul>
+                <div class="text-center">
+                    <a href="{{ url_for('stock_movement', item_id=item.id) }}" class="btn btn-info">
+                        <i class="fas fa-exchange-alt"></i> Use Stock Movement
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityInput = document.getElementById('quantityInput');
+    const quantityChange = document.getElementById('quantityChange');
+    const currentQuantity = {{ item.quantity }};
+    
+    function updateQuantityDisplay() {
+        const newQuantity = parseInt(quantityInput.value) || 0;
+        const change = newQuantity - currentQuantity;
+        
+        if (change === 0) {
+            quantityChange.textContent = 'No change';
+            quantityChange.className = 'fw-bold text-muted';
+        } else if (change > 0) {
+            quantityChange.textContent = `+${change} (increase)`;
+            quantityChange.className = 'fw-bold text-success';
+        } else {
+            quantityChange.textContent = `${change} (decrease)`;
+            quantityChange.className = 'fw-bold text-danger';
+        }
+    }
+    
+    quantityInput.addEventListener('input', updateQuantityDisplay);
+    updateQuantityDisplay(); // Initial call
+});
+
+function showStockMovementInfo() {
+    const modal = new bootstrap.Modal(document.getElementById('stockMovementModal'));
+    modal.show();
+}
+</script>
+{% endblock %}

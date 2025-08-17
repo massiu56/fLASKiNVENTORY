@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="fas fa-chart-bar"></i> Inventory Reports</h1>
+        <p class="text-muted">Comprehensive overview of your inventory status and movements</p>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if low_stock_items %}
+                    <p class="mb-3">{{ low_stock_items|length }} item(s) need attention:</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Current</th>
+                                    <th>Threshold</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in low_stock_items[:10] %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.name }}</strong>
+                                        {% if item.category %}
+                                            <br><small class="text-muted">{{ item.category.title() }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if item.quantity == 0 %}bg-danger{% else %}bg-warning{% endif %}">
+                                            {{ item.quantity }}
+                                        </span>
+                                    </td>
+                                    <td>{{ item.low_stock_threshold }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if low_stock_items|length > 10 %}
+                        <small class="text-muted">... and {{ low_stock_items|length - 10 }} more items</small>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-check-circle text-success fa-2x mb-2"></i>
+                        <p class="mb-0">All items are above their low stock thresholds!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-success">
+            <div class="card-header bg-success">
+                <h5 class="mb-0">
+                    <i class="fas fa-trophy"></i> Top Value Items
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if top_value_items %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    <th>Total Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in top_value_items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.name }}</strong>
+                                        {% if item.category %}
+                                            <br><small class="text-muted">{{ item.category.title() }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td><strong>${{ "%.2f"|format(item.total_value) }}</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-inbox text-muted fa-2x mb-2"></i>
+                        <p class="mb-0">No items with stock available</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Analysis -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tags"></i> Category Breakdown
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if category_summary %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Item Count</th>
+                                    <th>Total Quantity</th>
+                                    <th>Total Value</th>
+                                    <th>Avg Value per Item</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in category_summary %}
+                                <tr>
+                                    <td>
+                                        {% if category.category %}
+                                            <span class="badge bg-secondary">{{ category.category.title() }}</span>
+                                        {% else %}
+                                            <span class="text-muted">Uncategorized</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ category.item_count }}</td>
+                                    <td>{{ category.total_quantity or 0 }}</td>
+                                    <td>${{ "%.2f"|format(category.total_value or 0) }}</td>
+                                    <td>${{ "%.2f"|format((category.total_value or 0) / category.item_count) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-chart-pie text-muted fa-2x mb-2"></i>
+                        <p class="mb-0">No category data available</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Stock Movements -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history"></i> Recent Stock Movements
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_movements %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Item</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Previous → New</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for movement in recent_movements %}
+                                <tr>
+                                    <td>
+                                        <small>{{ movement.timestamp.strftime('%Y-%m-%d<br>%H:%M')|safe }}</small>
+                                    </td>
+                                    <td>
+                                        <strong>{{ movement.item.name }}</strong>
+                                        {% if movement.item.category %}
+                                            <br><small class="text-muted">{{ movement.item.category.title() }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if movement.movement_type == 'in' %}
+                                            <span class="badge bg-success">Stock In</span>
+                                        {% elif movement.movement_type == 'out' %}
+                                            <span class="badge bg-warning">Stock Out</span>
+                                        {% else %}
+                                            <span class="badge bg-info">Adjustment</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if movement.movement_type == 'in' %}
+                                            <span class="text-success">+{{ movement.quantity }}</span>
+                                        {% elif movement.movement_type == 'out' %}
+                                            <span class="text-warning">-{{ movement.quantity }}</span>
+                                        {% else %}
+                                            <span class="text-info">{{ movement.quantity }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <small>{{ movement.previous_quantity }} → {{ movement.new_quantity }}</small>
+                                    </td>
+                                    <td>
+                                        {% if movement.notes %}
+                                            <small>{{ movement.notes }}</small>
+                                        {% else %}
+                                            <small class="text-muted">-</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-clock text-muted fa-2x mb-2"></i>
+                        <p class="mb-0">No recent stock movements</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Out of Stock Items -->
+{% if out_of_stock_items %}
+<div class="row">
+    <div class="col-12">
+        <div class="card border-danger">
+            <div class="card-header bg-danger">
+                <h5 class="mb-0">
+                    <i class="fas fa-times-circle"></i> Out of Stock Items
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-3">{{ out_of_stock_items|length }} item(s) are completely out of stock:</p>
+                <div class="row">
+                    {% for item in out_of_stock_items %}
+                    <div class="col-md-4 mb-2">
+                        <div class="d-flex justify-content-between align-items-center p-2 border rounded">
+                            <div>
+                                <strong>{{ item.name }}</strong>
+                                {% if item.category %}
+                                    <br><small class="text-muted">{{ item.category.title() }}</small>
+                                {% endif %}
+                            </div>
+                            <a href="{{ url_for('stock_movement', item_id=item.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-plus"></i> Restock
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary me-2">
+            <i class="fas fa-arrow-left"></i> Back to Inventory
+        </a>
+        <a href="{{ url_for('add_item') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Item
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-refresh page every 5 minutes to keep data current
+    setTimeout(function() {
+        window.location.reload();
+    }, 300000); // 5 minutes
+    
+    // Add tooltips to badges
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}
